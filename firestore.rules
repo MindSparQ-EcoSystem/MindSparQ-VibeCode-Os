@@ -1,0 +1,252 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validators (Anti-Update-Gap Blueprints) ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160)) &&
+        (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.preferredModel is string && data.preferredModel.size() >= 1 && data.preferredModel.size() <= 140 &&
+        data.tokensSavedTotal is int && data.tokensSavedTotal >= 0 &&
+        data.tokensUsedTotal is int && data.tokensUsedTotal >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDevProject(data, userId) {
+      return data.userId == userId &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.platformType in ['ANDROID_APP', 'WEB_PWA', 'FULLSTACK_API', 'FLUTTER_APP'] &&
+        data.techStack is string && data.techStack.size() <= 160 &&
+        (!('githubOwner' in data) || data.githubOwner == null || (data.githubOwner is string && data.githubOwner.size() <= 100)) &&
+        (!('githubRepo' in data) || data.githubRepo == null || (data.githubRepo is string && data.githubRepo.size() <= 100)) &&
+        (!('githubBranch' in data) || data.githubBranch == null || (data.githubBranch is string && data.githubBranch.size() <= 80)) &&
+        data.memorySummary is string && data.memorySummary.size() <= 4000 &&
+        data.architectureRules is string && data.architectureRules.size() <= 2000 &&
+        data.estimatedFullTokens is int && data.estimatedFullTokens >= 0 &&
+        data.compressedMemoryTokens is int && data.compressedMemoryTokens >= 0 &&
+        data.fileCount is int && data.fileCount >= 0 && data.fileCount <= 500 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProjectFile(data, userId, projectId) {
+      return data.userId == userId &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.projectId == projectId &&
+        data.projectId is string && data.projectId.size() >= 1 && data.projectId.size() <= 128 &&
+        data.path is string && data.path.size() >= 1 && data.path.size() <= 240 &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 40 &&
+        data.content is string && data.content.size() <= 200000 &&
+        data.summary is string && data.summary.size() <= 600 &&
+        data.tokenEstimate is int && data.tokenEstimate >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidContextMemoryItem(data, userId, projectId) {
+      return data.userId == userId &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.projectId == projectId &&
+        data.projectId is string && data.projectId.size() >= 1 && data.projectId.size() <= 128 &&
+        data.category in ['ARCHITECTURE', 'DECISION', 'API_CONTRACT', 'BUG_FIX', 'RULE', 'FILE_INDEX'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.fact is string && data.fact.size() >= 1 && data.fact.size() <= 1200 &&
+        data.pinned is bool &&
+        data.tokenCost is int && data.tokenCost >= 0 && data.tokenCost <= 10000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAgentMessage(data, userId, projectId) {
+      return data.userId == userId &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.projectId == projectId &&
+        data.projectId is string && data.projectId.size() >= 1 && data.projectId.size() <= 128 &&
+        data.role in ['USER', 'ASSISTANT', 'SYSTEM'] &&
+        data.agentRole in ['ORCHESTRATOR', 'ARCHITECT', 'MOBILE_DEV', 'UI_DESIGNER', 'DEVOPS', 'DEBUGGER'] &&
+        data.mode in ['AGENT', 'PLAN', 'EDIT', 'ASK'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 60000 &&
+        data.modelUsed is string && data.modelUsed.size() <= 140 &&
+        data.tokensUsed is int && data.tokensUsed >= 0 &&
+        data.tokensSaved is int && data.tokensSaved >= 0 &&
+        (!('appliedFilePath' in data) || data.appliedFilePath == null || (data.appliedFilePath is string && data.appliedFilePath.size() <= 240)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'preferredModel', 'tokensSavedTotal', 'tokensUsedTotal', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'preferredModel', 'tokensSavedTotal', 'tokensUsedTotal', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'preferredModel', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['tokensSavedTotal', 'tokensUsedTotal', 'updatedAt'])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Projects Subcollection ---
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(projectId) &&
+          incoming().keys().hasAll(['userId', 'name', 'description', 'platformType', 'techStack', 'memorySummary', 'architectureRules', 'estimatedFullTokens', 'compressedMemoryTokens', 'fileCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'description', 'platformType', 'techStack', 'githubOwner', 'githubRepo', 'githubBranch', 'memorySummary', 'architectureRules', 'estimatedFullTokens', 'compressedMemoryTokens', 'fileCount', 'createdAt', 'updatedAt']) &&
+          isValidDevProject(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidDevProject(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            // Action: Update project details
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'platformType', 'techStack', 'updatedAt']) ||
+            // Action: Update GitHub Actions repo link
+            incoming().diff(existing()).affectedKeys().hasOnly(['githubOwner', 'githubRepo', 'githubBranch', 'updatedAt']) ||
+            // Action: Update compressed context memory & token metrics
+            incoming().diff(existing()).affectedKeys().hasOnly(['memorySummary', 'architectureRules', 'estimatedFullTokens', 'compressedMemoryTokens', 'fileCount', 'updatedAt'])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(projectId);
+
+        // --- Project Files Subcollection ---
+        match /files/{fileId} {
+          allow get: if isOwner(userId) && isValidId(projectId) && isValidId(fileId);
+          allow list: if isOwner(userId) && isValidId(projectId);
+
+          allow create: if isOwner(userId) &&
+            isValidId(projectId) &&
+            isValidId(fileId) &&
+            incoming().keys().hasAll(['userId', 'projectId', 'path', 'language', 'content', 'summary', 'tokenEstimate', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['userId', 'projectId', 'path', 'language', 'content', 'summary', 'tokenEstimate', 'createdAt', 'updatedAt']) &&
+            isValidProjectFile(incoming(), userId, projectId) &&
+            exists(/databases/$(database)/documents/users/$(userId)/projects/$(projectId));
+
+          allow update: if isOwner(userId) &&
+            isValidId(projectId) &&
+            isValidId(fileId) &&
+            isValidProjectFile(incoming(), userId, projectId) &&
+            incoming().userId == existing().userId &&
+            incoming().projectId == existing().projectId &&
+            incoming().createdAt == existing().createdAt &&
+            (
+              // Action: Edit file content, path, or semantic summary
+              incoming().diff(existing()).affectedKeys().hasOnly(['path', 'language', 'content', 'summary', 'tokenEstimate', 'updatedAt']) ||
+              // Action: Refresh semantic summary only
+              incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'updatedAt'])
+            );
+
+          allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(fileId);
+        }
+
+        // --- Context Memory Subcollection ---
+        match /memories/{memoryId} {
+          allow get: if isOwner(userId) && isValidId(projectId) && isValidId(memoryId);
+          allow list: if isOwner(userId) && isValidId(projectId);
+
+          allow create: if isOwner(userId) &&
+            isValidId(projectId) &&
+            isValidId(memoryId) &&
+            incoming().keys().hasAll(['userId', 'projectId', 'category', 'title', 'fact', 'pinned', 'tokenCost', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['userId', 'projectId', 'category', 'title', 'fact', 'pinned', 'tokenCost', 'createdAt', 'updatedAt']) &&
+            isValidContextMemoryItem(incoming(), userId, projectId) &&
+            exists(/databases/$(database)/documents/users/$(userId)/projects/$(projectId));
+
+          allow update: if isOwner(userId) &&
+            isValidId(projectId) &&
+            isValidId(memoryId) &&
+            isValidContextMemoryItem(incoming(), userId, projectId) &&
+            incoming().userId == existing().userId &&
+            incoming().projectId == existing().projectId &&
+            incoming().createdAt == existing().createdAt &&
+            (
+              // Action: Edit memory fact
+              incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'fact', 'pinned', 'tokenCost', 'updatedAt']) ||
+              // Action: Toggle pin status
+              incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt'])
+            );
+
+          allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(memoryId);
+        }
+
+        // --- AI Agent Messages Subcollection ---
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(projectId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(projectId);
+
+          allow create: if isOwner(userId) &&
+            isValidId(projectId) &&
+            isValidId(messageId) &&
+            incoming().keys().hasAll(['userId', 'projectId', 'role', 'agentRole', 'mode', 'content', 'modelUsed', 'tokensUsed', 'tokensSaved', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['userId', 'projectId', 'role', 'agentRole', 'mode', 'content', 'modelUsed', 'tokensUsed', 'tokensSaved', 'appliedFilePath', 'createdAt', 'updatedAt']) &&
+            isValidAgentMessage(incoming(), userId, projectId) &&
+            exists(/databases/$(database)/documents/users/$(userId)/projects/$(projectId));
+
+          allow update: if isOwner(userId) &&
+            isValidId(projectId) &&
+            isValidId(messageId) &&
+            isValidAgentMessage(incoming(), userId, projectId) &&
+            incoming().userId == existing().userId &&
+            incoming().projectId == existing().projectId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['appliedFilePath', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(messageId);
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "VibeCode OS",
+  "description": "Mobile AI software development IDE with Gemini coding agents, token-saving project context memory, live preview, and GitHub Actions CI/CD.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

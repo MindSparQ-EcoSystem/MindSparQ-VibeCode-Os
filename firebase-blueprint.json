@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated developer profile and global AI token savings metrics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Developer display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional verified email address."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile avatar URL."
+        },
+        "preferredModel": {
+          "type": "string",
+          "enum": ["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.8-flash"],
+          "description": "Preferred default Gemini model ID."
+        },
+        "tokensSavedTotal": {
+          "type": "integer",
+          "description": "Cumulative tokens saved via compressed context memory."
+        },
+        "tokensUsedTotal": {
+          "type": "integer",
+          "description": "Cumulative tokens sent to Gemini models."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "preferredModel", "tokensSavedTotal", "tokensUsedTotal", "createdAt", "updatedAt"]
+    },
+    "DevProject": {
+      "title": "DevProject",
+      "description": "Mobile AI development project with compressed context memory and GitHub repository binding.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Project title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Project goal and brief."
+        },
+        "platformType": {
+          "type": "string",
+          "enum": ["ANDROID_APP", "WEB_PWA", "FULLSTACK_API", "FLUTTER_APP"],
+          "description": "Target software platform."
+        },
+        "techStack": {
+          "type": "string",
+          "description": "Primary frameworks and languages."
+        },
+        "githubOwner": {
+          "type": "string",
+          "description": "Optional GitHub repository owner or organization."
+        },
+        "githubRepo": {
+          "type": "string",
+          "description": "Optional GitHub repository name."
+        },
+        "githubBranch": {
+          "type": "string",
+          "description": "Optional GitHub branch name."
+        },
+        "memorySummary": {
+          "type": "string",
+          "description": "Compressed architectural context digest for token-efficient AI calls."
+        },
+        "architectureRules": {
+          "type": "string",
+          "description": "Persistent coding rules and project constraints."
+        },
+        "estimatedFullTokens": {
+          "type": "integer",
+          "description": "Estimated token size of all raw project files."
+        },
+        "compressedMemoryTokens": {
+          "type": "integer",
+          "description": "Token size of the compressed context memory digest."
+        },
+        "fileCount": {
+          "type": "integer",
+          "description": "Total number of code files in the project."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "name", "description", "platformType", "techStack", "memorySummary", "architectureRules", "estimatedFullTokens", "compressedMemoryTokens", "fileCount", "createdAt", "updatedAt"]
+    },
+    "ProjectFile": {
+      "title": "ProjectFile",
+      "description": "Source code file inside a project with a semantic summary for token-efficient indexing.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Parent project document ID."
+        },
+        "path": {
+          "type": "string",
+          "description": "Relative file path in the project."
+        },
+        "language": {
+          "type": "string",
+          "description": "Programming or markup language identifier."
+        },
+        "content": {
+          "type": "string",
+          "description": "Source code content."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Compact one-line symbol and purpose summary for context indexing."
+        },
+        "tokenEstimate": {
+          "type": "integer",
+          "description": "Estimated raw token count of the file content."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "projectId", "path", "language", "content", "summary", "tokenEstimate", "createdAt", "updatedAt"]
+    },
+    "ContextMemoryItem": {
+      "title": "ContextMemoryItem",
+      "description": "Granular persistent project memory fact used to minimize AI prompt tokens.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Parent project document ID."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ARCHITECTURE", "DECISION", "API_CONTRACT", "BUG_FIX", "RULE", "FILE_INDEX"],
+          "description": "Memory classification."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short label for this memory entry."
+        },
+        "fact": {
+          "type": "string",
+          "description": "Compressed factual memory content."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether this fact is always included in AI prompt context."
+        },
+        "tokenCost": {
+          "type": "integer",
+          "description": "Estimated token cost of this memory entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "projectId", "category", "title", "fact", "pinned", "tokenCost", "createdAt", "updatedAt"]
+    },
+    "AgentMessage": {
+      "title": "AgentMessage",
+      "description": "AI coding conversation turn with agent persona, mode, and token efficiency telemetry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Parent project document ID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "ASSISTANT", "SYSTEM"],
+          "description": "Message speaker role."
+        },
+        "agentRole": {
+          "type": "string",
+          "enum": ["ORCHESTRATOR", "ARCHITECT", "MOBILE_DEV", "UI_DESIGNER", "DEVOPS", "DEBUGGER"],
+          "description": "Specialist coding agent role."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["AGENT", "PLAN", "EDIT", "ASK"],
+          "description": "Agent interaction mode."
+        },
+        "content": {
+          "type": "string",
+          "description": "Message body or generated code response."
+        },
+        "modelUsed": {
+          "type": "string",
+          "description": "Gemini model identifier used for this turn."
+        },
+        "tokensUsed": {
+          "type": "integer",
+          "description": "Estimated tokens consumed on this turn."
+        },
+        "tokensSaved": {
+          "type": "integer",
+          "description": "Estimated tokens saved via project context memory on this turn."
+        },
+        "appliedFilePath": {
+          "type": "string",
+          "description": "Optional file path modified by this turn."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "projectId", "role", "agentRole", "mode", "content", "modelUsed", "tokensUsed", "tokensSaved", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Developer profile and cumulative AI token savings."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/DevProject" },
+      "description": "User-owned software development projects with compressed context memory."
+    },
+    "/users/{userId}/projects/{projectId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/ProjectFile" },
+      "description": "Editable source files belonging to a project."
+    },
+    "/users/{userId}/projects/{projectId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/ContextMemoryItem" },
+      "description": "Compressed long-term project memory entries."
+    },
+    "/users/{userId}/projects/{projectId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AgentMessage" },
+      "description": "Persisted AI coding agent chat history per project."
+    }
+  }
+}
