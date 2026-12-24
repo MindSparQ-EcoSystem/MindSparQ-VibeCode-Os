@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "organization": "MindSparQ-EcoSystem",
+  "repository": "MindSparQ-VibeCode-Os",
+  "visibility": "PUBLIC",
+  "description": "Mobile AI software development IDE with Gemini coding agents, token-saving project context memory, live preview, and GitHub Actions CI/CD.",
+  "primary_language": "Kotlin",
+  "default_branch": "main",
+  "topics": [
+    "ai-developer-tools",
+    "android",
+    "kotlin"
+  ],
+  "status": "Initial integration; project audit pending",
+  "preserve_existing_architecture": true,
+  "audit_before_modification": true,
+  "no_secrets_in_git": true,
+  "production_deployment_requires_approval": true
+}
